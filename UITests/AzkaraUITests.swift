@@ -103,20 +103,25 @@ final class AzkaraUITests: XCTestCase {
 
     private func pick(_ title: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
         let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        _ = picker.waitForExistence(timeout: 10)
+        Thread.sleep(forTimeInterval: 1) // תפריט קודם עוד נסגר, ולחיצה מוקדמת הולכת לאיבוד
+        // הכפתורים שמופיעים רק אחרי הפתיחה הם שורות התפריט
+        let before = Set(app.buttons.allElementsBoundByIndex.map { $0.label })
         press(picker, file: file, line: line)
         let item = app.buttons[value].firstMatch
-        if !item.waitForExistence(timeout: 5) {
-            // בטקסט גדול התפריט מציג רק כמה שורות: גוללים בתוך התפריט עצמו, מעט בכל פעם; אם נסגר – פותחים שוב
-            for i in 0..<24 where !item.exists {
-                if app.collectionViews.count < 2 {
-                    print("MENU \(value): closed before drag \(i)")
+        if !item.waitForExistence(timeout: 3) {
+            // בטקסט גדול התפריט מציג רק כמה שורות: גוררים משורה תחתונה לעליונה שלו
+            for i in 0..<20 where !item.exists {
+                let rows = app.buttons.allElementsBoundByIndex.filter { !before.contains($0.label) && $0.isHittable }
+                    .sorted { $0.frame.minY < $1.frame.minY }
+                print("MENU \(value): \(i) rows \(rows.map { $0.label })")
+                if rows.count < 3 {
                     press(picker, file: file, line: line)
-                    if item.waitForExistence(timeout: 2) { break }
+                    _ = item.waitForExistence(timeout: 3)
+                    continue
                 }
-                let menu = app.collectionViews.allElementsBoundByIndex.last ?? app
-                print("MENU \(value): drag \(i) frame \(menu.frame) shows \(menu.buttons.firstMatch.exists ? menu.buttons.firstMatch.label : "-")")
-                let from = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-                let to = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+                let from = rows[rows.count - 2].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                let to = rows[0].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
             }
         }
