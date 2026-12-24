@@ -74,13 +74,25 @@ final class AzkaraUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
     }
 
+    /// גרירה איטית מעל אזור המקלדת, כדי לא לדלג על שורות בטופס עצל
+    private func scroll(down: Bool) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.45 : 0.3))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.2 : 0.55))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
+    /// גולל למטה, ואם האלמנט נשאר מעל המסך – בחזרה למעלה
+    private func reach(_ e: XCUIElement) {
+        for _ in 0..<6 where !(e.exists && e.isHittable) { app.swipeUp() }
+        for _ in 0..<12 where !(e.exists && e.isHittable) { scroll(down: false) }
+        for _ in 0..<12 where !(e.exists && e.isHittable) { scroll(down: true) }
+    }
+
     private func press(_ e: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        if !e.waitForExistence(timeout: 10) {
-            for _ in 0..<6 where !e.exists { app.swipeUp() }
-        }
+        if !e.waitForExistence(timeout: 10) { reach(e) }
         if !e.exists { print("TREE \(app.debugDescription)") }
         XCTAssertTrue(e.exists, "missing \(e)", file: file, line: line)
-        for _ in 0..<6 where !e.isHittable { app.swipeUp() }
+        if !e.isHittable { reach(e) }
         // פס הבדיקה הצהוב בתחתית מסתיר מ-XCUITest כפתורים נמוכים; אז לוחצים לפי מיקום
         if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
@@ -93,9 +105,17 @@ final class AzkaraUITests: XCTestCase {
         press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch, file: file, line: line)
         let item = app.buttons[value].firstMatch
         if !item.waitForExistence(timeout: 5) {
-            for _ in 0..<6 where !item.exists { app.swipeUp() }
+            // בטקסט גדול התפריט מציג רק כמה שורות: גוללים בתוך התפריט עצמו, לאט
+            for i in 0..<24 where !item.exists {
+                let menu = app.collectionViews.allElementsBoundByIndex.last ?? app
+                let low = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+                let high = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+                let (from, to) = i < 12 ? (low, high) : (high, low)
+                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
         }
-        XCTAssertTrue(item.exists, "no option \(value) in \(title)", file: file, line: line)
+        if !item.exists { print("TREE \(app.debugDescription)") }
+        XCTAssertTrue(item.exists, "no option \(value) in \(title) | have: \(dump())", file: file, line: line)
         item.tap()
     }
 
@@ -355,6 +375,7 @@ final class AzkaraUITests: XCTestCase {
         app.swipeUp()
         let share = app.buttons["לשתף את התמונה"].firstMatch
         for _ in 0..<5 where !share.isHittable { app.swipeUp() }
-        XCTAssertTrue(share.isHittable, "share button unreachable")
+        if !share.isHittable { print("TREE \(app.debugDescription)") }
+        XCTAssertTrue(share.isHittable, "share button unreachable | exists \(share.exists) frame \(share.exists ? share.frame : .zero) screen \(app.frame) keyboard \(app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .zero) | have: \(dump())")
     }
 }

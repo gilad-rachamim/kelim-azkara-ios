@@ -52,7 +52,15 @@ struct EditSheet: View {
                         LabeledContent("בעברי", value: Hebrew.label(converted))
                     }
                 }
-                if !error.isEmpty { Text(error).foregroundStyle(.red) }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            // ההודעה נשארת מעל הטופס: בטקסט גדול או עם מקלדת, שורה בתחתית הטופס לא נראית
+            .safeAreaInset(edge: .top) {
+                if !error.isEmpty {
+                    Text(error).foregroundStyle(.red).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(10).frame(maxWidth: .infinity).background(.bar)
+                }
             }
             .navigationTitle(person == nil ? "שם חדש" : "עריכה")
             .navigationBarTitleDisplayMode(.inline)
@@ -174,6 +182,7 @@ struct NoticeSheet: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
             .navigationTitle("מודעה")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("סגור") { dismiss() } } }
