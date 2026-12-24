@@ -54,7 +54,15 @@ enum Hebrew {
     }
 
     /// היום לפי השעון של הטלפון, כצהריים ב-UTC (כדי שהחישוב לא יזוז עם אזור הזמן)
-    static func today(_ now: Date = Date()) -> Date { utcNoon(of: now) }
+    static func today(_ now: Date = Hebrew.now) -> Date { utcNoon(of: now) }
+
+    /// "עכשיו". בבדיקות אפשר לקבע אותו עם UITEST_NOW
+    static var now: Date {
+        #if DEBUG
+        if let s = ProcessInfo.processInfo.environment["UITEST_NOW"], let d = ISO8601DateFormatter().date(from: s) { return d }
+        #endif
+        return Date()
+    }
 
     static func utcNoon(of date: Date, in zone: TimeZone = .current) -> Date {
         var local = Calendar(identifier: .gregorian)

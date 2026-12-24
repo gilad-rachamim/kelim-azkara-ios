@@ -13,7 +13,7 @@ struct EditSheet: View {
     @State private var day = 1
     @State private var month = "7"
     @State private var year = 0
-    @State private var greg = Date()
+    @State private var greg = Hebrew.now
     @State private var afterSunset = false
     @State private var error = ""
 
@@ -47,7 +47,7 @@ struct EditSheet: View {
                             ForEach((thisYear - 150...thisYear).reversed(), id: \.self) { Text(Hebrew.gematriya($0)).tag($0) }
                         }
                     } else {
-                        DatePicker("תאריך לועזי", selection: $greg, in: ...Date(), displayedComponents: .date)
+                        DatePicker("תאריך לועזי", selection: $greg, in: ...Hebrew.now, displayedComponents: .date)
                         Toggle("הפטירה הייתה אחרי השקיעה", isOn: $afterSunset)
                         LabeledContent("בעברי", value: Hebrew.label(converted))
                     }
