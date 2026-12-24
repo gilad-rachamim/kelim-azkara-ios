@@ -42,8 +42,13 @@ final class AzkaraUITests: XCTestCase {
         } catch { print("AUDIT \(name): failed to run \(error)") }
     }
 
+    /// ‏SwiftUI עוטף ערכים משובצים בתווי כיווניות בלתי נראים; מתעלמים מהם בהשוואה
+    private func loose(_ s: String) -> String {
+        s.map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "[\\u200e\\u200f\\u2066-\\u2069]*")
+    }
+
     private func any(_ part: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", "(?s).*" + loose(part) + ".*", "(?s).*" + loose(part) + ".*")).firstMatch
     }
 
     /// מה שכן על המסך, בשורה אחת, כדי שהכשל יהיה קריא בלוג
