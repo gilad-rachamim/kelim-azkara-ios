@@ -178,19 +178,19 @@ struct NoticeSheet: View {
                 }
             }
             .scrollDismissesKeyboard(.immediately)
-            // כפתור השיתוף תמיד על המסך: בטקסט גדול הוא היה שלושה מסכים למטה, מתחת למקלדת
-            .safeAreaInset(edge: .bottom) {
-                if let image {
-                    ShareLink(item: image, preview: SharePreview("מודעת אזכרה", image: image)) {
-                        Label("לשתף את התמונה", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.horizontal).padding(.vertical, 8).background(.bar)
-                }
-            }
             .navigationTitle("מודעה")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("סגור") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("סגור") { dismiss() } }
+                // בסרגל העליון: תמיד על המסך ולא מסתיר שדות, גם בטקסט גדול ועם מקלדת
+                ToolbarItem(placement: .cancellationAction) {
+                    if let image {
+                        ShareLink(item: image, preview: SharePreview("מודעת אזכרה", image: image)) {
+                            Label("לשתף את התמונה", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                }
+            }
             .onAppear { who = name; render() }
             .onChange(of: [String(kind), who, when, place, family]) { render() }
         }
