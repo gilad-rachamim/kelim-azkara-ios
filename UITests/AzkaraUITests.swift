@@ -76,8 +76,8 @@ final class AzkaraUITests: XCTestCase {
 
     /// גרירה איטית מעל אזור המקלדת, כדי לא לדלג על שורות בטופס עצל
     private func scroll(down: Bool) {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.45 : 0.3))
-        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.2 : 0.55))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: down ? 0.45 : 0.3))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: down ? 0.2 : 0.55))
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
@@ -102,15 +102,21 @@ final class AzkaraUITests: XCTestCase {
     }
 
     private func pick(_ title: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
-        press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch, file: file, line: line)
+        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        press(picker, file: file, line: line)
         let item = app.buttons[value].firstMatch
         if !item.waitForExistence(timeout: 5) {
-            // בטקסט גדול התפריט מציג רק כמה שורות: גוללים בתוך התפריט עצמו, לאט
+            // בטקסט גדול התפריט מציג רק כמה שורות: גוללים בתוך התפריט עצמו, מעט בכל פעם; אם נסגר – פותחים שוב
             for i in 0..<24 where !item.exists {
+                if app.collectionViews.count < 2 {
+                    print("MENU \(value): closed before drag \(i)")
+                    press(picker, file: file, line: line)
+                    if item.waitForExistence(timeout: 2) { break }
+                }
                 let menu = app.collectionViews.allElementsBoundByIndex.last ?? app
-                let low = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-                let high = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
-                let (from, to) = i < 12 ? (low, high) : (high, low)
+                print("MENU \(value): drag \(i) frame \(menu.frame) shows \(menu.buttons.firstMatch.exists ? menu.buttons.firstMatch.label : "-")")
+                let from = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                let to = menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
                 from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
             }
         }

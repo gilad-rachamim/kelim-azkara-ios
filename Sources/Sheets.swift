@@ -176,13 +176,18 @@ struct NoticeSheet: View {
                     TextField(kind == 4 ? "כתובת בית האבל" : "איפה", text: $place)
                     TextField("חתימת המשפחה", text: $family)
                 }
-                if let image {
-                    ShareLink(item: image, preview: SharePreview("מודעת אזכרה", image: image)) {
-                        Label("לשתף את התמונה", systemImage: "square.and.arrow.up")
-                    }
-                }
             }
             .scrollDismissesKeyboard(.immediately)
+            // כפתור השיתוף תמיד על המסך: בטקסט גדול הוא היה שלושה מסכים למטה, מתחת למקלדת
+            .safeAreaInset(edge: .bottom) {
+                if let image {
+                    ShareLink(item: image, preview: SharePreview("מודעת אזכרה", image: image)) {
+                        Label("לשתף את התמונה", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.horizontal).padding(.vertical, 8).background(.bar)
+                }
+            }
             .navigationTitle("מודעה")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("סגור") { dismiss() } } }

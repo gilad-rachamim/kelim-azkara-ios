@@ -31,7 +31,7 @@ jobs:
           if [ -f ci/mock.py ]; then python3 ci/mock.py > mock.log 2>&1 & fi
           xcodebuild -project Azkara.xcodeproj -scheme Azkara -destination "id=$DEVICE" \
             -resultBundlePath result.xcresult CODE_SIGNING_ALLOWED=NO test > test.log 2>&1 || status=$?
-          grep -E "error:|Test Case .*(passed|failed)|AUDIT|Executed|\*\* TEST" test.log | head -150
+          grep -E "error:|Test Case .*(passed|failed)|AUDIT|^MENU|Executed|\*\* TEST" test.log | head -150
           # כשל: עץ המסך (מיקומים) כדי לאבחן מהלוג
           if [ -n "$status" ]; then awk '/TREE /{n=90} n>0{print; n--}' test.log | head -500; fi
           exit ${status:-0}
