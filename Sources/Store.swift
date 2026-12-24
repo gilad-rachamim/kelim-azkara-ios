@@ -69,6 +69,7 @@ final class Store: ObservableObject {
         let now = Date()
         let requests: [(Date, UNNotificationRequest)] = events.enumerated().compactMap { i, ev in
             var c = Hebrew.gregorian.dateComponents([.year, .month, .day], from: ev.date)
+            c.calendar = Calendar(identifier: .gregorian) // אחרת בטלפון שמוגדר ללוח עברי ההתראה לא מגיעה
             c.hour = reminders.hour
             c.minute = reminders.minute
             guard let fire = Calendar(identifier: .gregorian).date(from: c), fire > now else { return nil }

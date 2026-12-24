@@ -83,6 +83,8 @@ struct EditSheet: View {
             if month == "A" && leap { error = "שנת \(g) הייתה מעוברת. בחרו אדר א׳ או אדר ב׳."; return }
             if (m == 13 || month == "12") && !leap { error = "בשנת \(g) היה רק אדר אחד. בחרו \"אדר (שנה רגילה)\"."; return }
             if d > Hebrew.daysInMonth(m, y) { error = "בחודש הזה בשנת \(g) היו רק כ״ט ימים."; return }
+        } else if month == "A" && d == 30 {
+            error = "באדר של שנה רגילה היו רק כ״ט ימים."; return
         }
         var rec = Person(name: clean, rel: rel.trimmingCharacters(in: .whitespaces), d: d, m: m, adarPlain: adarPlain, year: y, minhag: minhag)
         if let p = person { rec.id = p.id }

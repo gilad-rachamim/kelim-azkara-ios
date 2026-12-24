@@ -46,11 +46,23 @@ final class AzkaraUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", part, part)).firstMatch
     }
 
+    /// מה שכן על המסך, בשורה אחת, כדי שהכשל יהיה קריא בלוג
+    private func dump() -> String {
+        var out: [String] = []
+        func walk(_ s: XCUIElementSnapshot) {
+            if !s.label.isEmpty { out.append(s.label) }
+            if let v = s.value as? String, !v.isEmpty { out.append(v) }
+            s.children.forEach(walk)
+        }
+        if let s = try? app.snapshot() { walk(s) }
+        return String(out.joined(separator: " ¦ ").replacingOccurrences(of: "\n", with: " ").prefix(1800))
+    }
+
     private func see(_ part: String, _ wait: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
         if any(part).waitForExistence(timeout: wait) { return }
         shot("missing")
         print("TREE \(app.debugDescription)")
-        XCTFail("not on screen: \(part)", file: file, line: line)
+        XCTFail("not on screen: \(part) | have: \(dump())", file: file, line: line)
     }
 
     private func card(_ name: String) -> XCUIElement {
@@ -64,7 +76,8 @@ final class AzkaraUITests: XCTestCase {
         if !e.exists { print("TREE \(app.debugDescription)") }
         XCTAssertTrue(e.exists, "missing \(e)", file: file, line: line)
         for _ in 0..<6 where !e.isHittable { app.swipeUp() }
-        e.tap()
+        // פס הבדיקה הצהוב בתחתית מסתיר מ-XCUITest כפתורים נמוכים; אז לוחצים לפי מיקום
+        if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
 
     private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -105,7 +118,7 @@ final class AzkaraUITests: XCTestCase {
         } else {
             XCTAssertEqual(XCTWaiter().wait(for: [ok], timeout: 10), .completed, "pending: \(probe.label)", file: file, line: line)
         }
-        print("PENDING \(probe.label)")
+        print("PENDING \(probe.label.replacingOccurrences(of: "\n", with: " ; "))")
         return probe.label
     }
 
@@ -290,7 +303,7 @@ final class AzkaraUITests: XCTestCase {
                      "2028-01-09 Sun 09:00|היום יום השנה של יוסף",
                      "2028-12-28 Thu 09:00|היום יום השנה של יוסף",
                      "2029-12-16 Sun 09:00|היום יום השנה של יוסף"] {
-            XCTAssertTrue(all.contains(line), "missing reminder \(line) in \(all)")
+            XCTAssertTrue(all.contains(line), "missing reminder \(line) in \(all.replacingOccurrences(of: "\n", with: " ; "))")
         }
     }
 
