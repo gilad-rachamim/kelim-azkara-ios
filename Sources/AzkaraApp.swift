@@ -21,9 +21,12 @@ struct AzkaraApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var phase
 
+    init() { TestHooks.reset() }
+
     var body: some Scene {
         WindowGroup {
             TimelineScreen()
+                .pendingProbe()
                 .environmentObject(store)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "he_IL"))

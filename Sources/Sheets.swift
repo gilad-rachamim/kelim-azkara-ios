@@ -13,7 +13,7 @@ struct EditSheet: View {
     @State private var day = 1
     @State private var month = "7"
     @State private var year = 0
-    @State private var greg = Date()
+    @State private var greg = Hebrew.now
     @State private var afterSunset = false
     @State private var error = ""
 
@@ -47,12 +47,20 @@ struct EditSheet: View {
                             ForEach((thisYear - 150...thisYear).reversed(), id: \.self) { Text(Hebrew.gematriya($0)).tag($0) }
                         }
                     } else {
-                        DatePicker("תאריך לועזי", selection: $greg, in: ...Date(), displayedComponents: .date)
+                        DatePicker("תאריך לועזי", selection: $greg, in: ...Hebrew.now, displayedComponents: .date)
                         Toggle("הפטירה הייתה אחרי השקיעה", isOn: $afterSunset)
                         LabeledContent("בעברי", value: Hebrew.label(converted))
                     }
                 }
-                if !error.isEmpty { Text(error).foregroundStyle(.red) }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            // ההודעה נשארת מעל הטופס: בטקסט גדול או עם מקלדת, שורה בתחתית הטופס לא נראית
+            .safeAreaInset(edge: .top) {
+                if !error.isEmpty {
+                    Text(error).foregroundStyle(.red).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(10).frame(maxWidth: .infinity).background(.bar)
+                }
             }
             .navigationTitle(person == nil ? "שם חדש" : "עריכה")
             .navigationBarTitleDisplayMode(.inline)
@@ -83,6 +91,8 @@ struct EditSheet: View {
             if month == "A" && leap { error = "שנת \(g) הייתה מעוברת. בחרו אדר א׳ או אדר ב׳."; return }
             if (m == 13 || month == "12") && !leap { error = "בשנת \(g) היה רק אדר אחד. בחרו \"אדר (שנה רגילה)\"."; return }
             if d > Hebrew.daysInMonth(m, y) { error = "בחודש הזה בשנת \(g) היו רק כ״ט ימים."; return }
+        } else if month == "A" && d == 30 {
+            error = "באדר של שנה רגילה היו רק כ״ט ימים."; return
         }
         var rec = Person(name: clean, rel: rel.trimmingCharacters(in: .whitespaces), d: d, m: m, adarPlain: adarPlain, year: y, minhag: minhag)
         if let p = person { rec.id = p.id }
@@ -166,15 +176,21 @@ struct NoticeSheet: View {
                     TextField(kind == 4 ? "כתובת בית האבל" : "איפה", text: $place)
                     TextField("חתימת המשפחה", text: $family)
                 }
-                if let image {
-                    ShareLink(item: image, preview: SharePreview("מודעת אזכרה", image: image)) {
-                        Label("לשתף את התמונה", systemImage: "square.and.arrow.up")
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .navigationTitle("מודעה")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("סגור") { dismiss() } }
+                // בסרגל העליון: תמיד על המסך ולא מסתיר שדות, גם בטקסט גדול ועם מקלדת
+                ToolbarItem(placement: .cancellationAction) {
+                    if let image {
+                        ShareLink(item: image, preview: SharePreview("מודעת אזכרה", image: image)) {
+                            Label("לשתף את התמונה", systemImage: "square.and.arrow.up")
+                        }
                     }
                 }
             }
-            .navigationTitle("מודעה")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("סגור") { dismiss() } } }
             .onAppear { who = name; render() }
             .onChange(of: [String(kind), who, when, place, family]) { render() }
         }
