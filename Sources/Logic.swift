@@ -5,11 +5,6 @@ import Foundation
 // הבדיקה tests/main.swift משווה את הקובץ הזה לתוצאות של הכלי באתר.
 
 enum Hebrew {
-    static let calendar: Calendar = {
-        var c = Calendar(identifier: .hebrew)
-        c.timeZone = TimeZone(identifier: "UTC")!
-        return c
-    }()
     static let gregorian: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: "UTC")!
@@ -19,21 +14,48 @@ enum Hebrew {
     static func isLeap(_ y: Int) -> Bool { (7 * y + 1) % 19 < 7 }
     static func monthsInYear(_ y: Int) -> Int { isLeap(y) ? 13 : 12 }
 
-    /// מספר החודש אצל Foundation (תשרי=1, אדר א׳=6, אדר=7)
-    private static func foundationMonth(_ m: Int, _ y: Int) -> Int {
+    // חשבון המולד והדחיות (כמו ב-HebDate של אפליקציית שמחות). לא משתמשים בלוח העברי של Foundation: הוא טועה בשנים 5806–5807.
+
+    /// מספר החודש בסדר השנה (תשרי=1, אדר א׳=6, אדר / אדר ב׳=7, ניסן=8)
+    private static func position(_ m: Int, _ y: Int) -> Int {
         if m >= 7 && m <= 11 { return m - 6 }
         if m <= 6 { return m + 7 }
         if m == 12 { return isLeap(y) ? 6 : 7 }
         return 7
     }
 
-    private static func firstOfMonth(_ m: Int, _ y: Int) -> Date {
-        calendar.date(from: DateComponents(year: y, month: foundationMonth(m, y), day: 1, hour: 12))!
+    private static func elapsed(_ year: Int) -> Int {
+        let months = (235 * year - 234) / 19
+        let day = 29 * months + (12084 + 13753 * months) / 25920
+        return (3 * (day + 1)) % 7 < 3 ? day + 1 : day
     }
 
-    static func daysInMonth(_ m: Int, _ y: Int) -> Int {
-        calendar.range(of: .day, in: .month, for: firstOfMonth(m, y))!.count
+    private static func newYear(_ year: Int) -> Int {
+        let before = elapsed(year - 1), this = elapsed(year), after = elapsed(year + 1)
+        return this + (after - this == 356 ? 2 : this - before == 382 ? 1 : 0)
     }
+
+    private static func length(at position: Int, _ year: Int) -> Int {
+        let days = newYear(year + 1) - newYear(year)
+        switch position {
+        case 2: return days % 10 == 5 ? 30 : 29
+        case 3: return days % 10 == 3 ? 29 : 30
+        case 6: return isLeap(year) ? 30 : 0
+        case 1, 5, 8, 10, 12: return 30
+        default: return 29
+        }
+    }
+
+    /// א׳ בתשרי תשפ״ז = 12.9.2026
+    private static let anchor = gregorian.date(from: DateComponents(year: 2026, month: 9, day: 12, hour: 12))!
+    private static let anchorDay = newYear(5787)
+
+    private static func firstOfMonth(_ m: Int, _ y: Int) -> Date {
+        let before = (1..<position(m, y)).reduce(0) { $0 + length(at: $1, y) }
+        return addDays(anchor, newYear(y) - anchorDay + before)
+    }
+
+    static func daysInMonth(_ m: Int, _ y: Int) -> Int { length(at: position(m, y), y) }
     static func longCheshvan(_ y: Int) -> Bool { daysInMonth(8, y) == 30 }
     static func shortKislev(_ y: Int) -> Bool { daysInMonth(9, y) == 29 }
 
@@ -43,14 +65,21 @@ enum Hebrew {
     }
 
     static func hdate(_ date: Date) -> HDate {
-        let c = calendar.dateComponents([.year, .month, .day], from: date)
-        let y = c.year!, f = c.month!
+        let number = anchorDay + Int((date.timeIntervalSince(anchor) / 86400).rounded())
+        var y = 5787 + Int(Double(number - anchorDay) / 365.2468) + 1
+        while newYear(y) > number { y -= 1 }
+        var rest = number - newYear(y)
+        var f = 1
+        while rest >= length(at: f, y) {
+            rest -= length(at: f, y)
+            f += 1
+        }
         let m: Int
         if f <= 5 { m = f + 6 }
         else if f == 6 { m = 12 }
         else if f == 7 { m = isLeap(y) ? 13 : 12 }
         else { m = f - 7 }
-        return HDate(d: c.day!, m: m, y: y)
+        return HDate(d: rest + 1, m: m, y: y)
     }
 
     /// היום לפי השעון של הטלפון, כצהריים ב-UTC (כדי שהחישוב לא יזוז עם אזור הזמן)
